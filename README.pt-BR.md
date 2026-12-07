@@ -14,11 +14,15 @@
 
 <p align="center">🇺🇸 <a href="README.md">English</a></p>
 
-## Sobre
+<br>
 
-<a href="https://www.producthunt.com/products/kitsune-2?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-kitsune-2" target="_blank" rel="noopener noreferrer">
-  <img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1348594&theme=dark" alt="Kitsune - A light, beautiful Linux GUI client for the Tailscale CLI | Product Hunt" width="250" height="54">
-</a>
+<p align="center">
+  <a href="https://www.producthunt.com/products/kitsune-2?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-kitsune-2" target="_blank" rel="noopener noreferrer">
+    <img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1348594&theme=dark" alt="Kitsune - A light, beautiful Linux GUI client for the Tailscale CLI | Product Hunt" width="250" height="54">
+  </a>
+</p>
+
+## Sobre
 
 O nome Kitsune vem da raposa do folclore japonês — quanto mais velha e
 poderosa ela fica, mais caudas ganha.
