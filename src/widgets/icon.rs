@@ -1,0 +1,61 @@
+use egui::{vec2, Align2, Color32, FontId, Sense, Ui};
+
+use crate::theme::family_phosphor;
+
+#[derive(Clone, Copy)]
+pub enum Icon {
+    Status,
+    Peers,
+    ExitNode,
+    Preferences,
+    Accounts,
+    Tools,
+    Sun,
+    Moon,
+    Close,
+    WindowMinimize,
+    WindowMaximize,
+    Terminal,
+    ChevronUp,
+    ChevronDown,
+    Settings,
+    Heart,
+}
+
+impl Icon {
+    pub fn glyph(self) -> &'static str {
+        use egui_phosphor::regular as p;
+        match self {
+            Icon::Status => p::PULSE,
+            Icon::Peers => p::USERS_THREE,
+            Icon::ExitNode => p::ARROW_SQUARE_OUT,
+            Icon::Preferences => p::SLIDERS_HORIZONTAL,
+            Icon::Accounts => p::USER_CIRCLE,
+            Icon::Tools => p::WRENCH,
+            Icon::Sun => p::SUN,
+            Icon::Moon => p::MOON,
+            Icon::Close => p::X,
+            Icon::WindowMinimize => p::MINUS,
+            Icon::WindowMaximize => p::SQUARE,
+            Icon::Terminal => p::TERMINAL_WINDOW,
+            Icon::ChevronUp => p::CARET_UP,
+            Icon::ChevronDown => p::CARET_DOWN,
+            Icon::Settings => p::GEAR_SIX,
+            Icon::Heart => p::HEART,
+        }
+    }
+}
+
+pub fn paint(ui: &mut Ui, icon: Icon, color: Color32, _bg: Color32, size: f32) {
+    let (rect, _response) = ui.allocate_exact_size(vec2(size, size), Sense::hover());
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    ui.painter().text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        icon.glyph(),
+        FontId::new(size, family_phosphor()),
+        color,
+    );
+}

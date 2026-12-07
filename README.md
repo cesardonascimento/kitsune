@@ -1,0 +1,159 @@
+<p align="center">
+  <img src="assets/logo.svg" width="96" alt="Kitsune logo">
+</p>
+
+<h1 align="center">Kitsune</h1>
+
+<p align="center"><strong>A light, beautiful GUI client for the Tailscale CLI, built with ❤️.</strong></p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue.svg"></a>
+  <a href="https://github.com/nerdydoodles/kitsune/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/nerdydoodles/kitsune"></a>
+</p>
+
+<p align="center">🇧🇷 <a href="README.pt-BR.md">Português</a></p>
+
+## About
+
+Kitsune takes its name from the fox of Japanese folklore — the older and more
+powerful it becomes, the more tails it grows.
+
+Kitsune exists to make using Tailscale simple: until an official graphical
+client ships, this app gives you a clean, native window around the
+`tailscale` CLI already installed on your machine. Everything you can do from
+the command line — connecting, switching accounts, setting an exit node,
+adjusting preferences, and more — you can do here, simply and beautifully.
+
+## Support
+
+If Kitsune has been useful to you, consider supporting its development on
+[GitHub Sponsors](https://github.com/sponsors/cesardonascimento). Every bit
+helps keep the project going. Thank you! 💜
+
+## Installation
+
+Kitsune needs the `tailscale` CLI installed and `tailscaled` running:
+
+```sh
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo systemctl enable --now tailscaled
+```
+
+Then grab the right package for your distro from the
+[Releases](https://github.com/nerdydoodles/kitsune/releases/latest) page
+and install it:
+
+**Fedora / RPM-based:**
+
+```sh
+sudo dnf install ./kitsune-*.rpm
+```
+
+**Debian / Ubuntu:**
+
+```sh
+sudo apt install ./kitsune_*.deb
+```
+
+**Any other distro (AppImage):**
+
+```sh
+chmod +x ./kitsune-x86_64.AppImage
+./kitsune-x86_64.AppImage
+```
+
+**Flatpak:**
+
+```sh
+flatpak install ./kitsune.flatpak
+```
+
+## Features
+
+Kitsune's sidebar is always on screen: your device name and a big switch to
+connect or disconnect, a sun/moon button to switch between dark and light
+themes, and navigation to every screen below. A slim **Terminal** bar at the
+bottom of the window expands into a panel showing every `tailscale` command
+Kitsune has run and its raw output — handy if you want to see exactly what's
+happening under the hood.
+
+### Status
+
+<img src="assets/screenshots/status.png" alt="Status screen" width="700">
+
+- Connection state, current tailnet, and this device's Tailscale IPs at a
+  glance, with one-click copy
+- The active exit node, if you're using one
+- **Log out** and a shortcut to your tailnet's **Admin console**
+- Health warnings from Tailscale surfaced automatically
+- A ready-to-open authentication link if this device still needs to log in
+
+### Peers
+
+<img src="assets/screenshots/peers.png" alt="Peers screen" width="700">
+
+- Every machine on your tailnet, with live online/offline status
+- IP address and operating system for each peer
+- One-click **Ping**, jumping straight to Tools with the result
+- Peers that can act as an exit node are tagged
+
+### Exit node
+
+<img src="assets/screenshots/exit-node.png" alt="Exit node screen" width="700">
+
+- Route all of this device's internet traffic through any peer that offers to
+  be an exit node
+- Pick **None** for a direct connection
+- **Allow LAN access** keeps your local network reachable while an exit node
+  is active
+- Step-by-step guidance, with the exact command, when no peer currently
+  offers to be an exit node
+
+### Preferences
+
+<img src="assets/screenshots/preferences.png" alt="Preferences screen" width="700">
+
+- Accept DNS settings and subnet routes pushed from the admin console
+- **Shields Up** to block unsolicited incoming connections
+- Toggle the SSH server and the Tailscale web client
+- A "?" next to anything that needs a quick explanation
+- Shows the configured operator user, if any
+
+### Accounts
+
+<img src="assets/screenshots/accounts.png" alt="Accounts screen" width="700">
+
+- Every account/tailnet you've logged into on this device, in one list
+- **Switch** (or **Log in**) to reconnect with any other account, with a
+  confirmation step first
+- **Remove** forgets an account on this device entirely, also confirmed since
+  it can't be undone from inside the app
+- The active account is clearly marked
+
+### Tools
+
+<img src="assets/screenshots/tools.png" alt="Tools screen" width="700">
+
+- **Ping** any hostname or IP on your tailnet
+- **Run netcheck** to check connectivity to Tailscale's own network
+- Raw output shown right below each command
+
+### Settings
+
+<img src="assets/screenshots/settings.png" alt="Settings screen" width="700">
+
+- **Start at login**, launching Kitsune minimized to the tray
+- **Close button minimizes to tray** instead of quitting, where a system
+  tray is available
+- Language selector (English / Português)
+- An **About** card with the installed Kitsune and Tailscale versions
+- A **Sponsor this project** button
+
+## Next releases
+
+- In-app update checks
+- Localization for more languages
+- Native packages for more distros
+- Fix "minimize to tray" on the Flatpak build (it falls back to Wayland
+  there, which doesn't support hiding/showing the window the way the
+  other packages do over X11)

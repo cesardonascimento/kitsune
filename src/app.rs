@@ -1,0 +1,503 @@
+use std::collections::VecDeque;
+use std::sync::mpsc::{Receiver, Sender};
+use std::time::{Duration, Instant};
+
+use rust_i18n::t;
+
+use crate::tailscale::{self, LogLine, Prefs, Status, SwitchProfile};
+use crate::theme::{self, Palette, Theme};
+use crate::widgets::logo;
+use crate::{autostart, tray};
+
+const STORAGE_THEME_KEY: &str = "theme";
+const STORAGE_MINIMIZE_TO_TRAY_KEY: &str = "minimize_to_tray_on_close";
+const STORAGE_LOCALE_KEY: &str = "locale";
+const TERMINAL_LOG_CAP: usize = 300;
+
+pub const SUPPORTED_LOCALES: [(&str, &str); 2] = [("en", "English"), ("pt-BR", "Português")];
+
+fn detect_locale() -> String {
+    let env_locale = std::env::var("LC_ALL").or_else(|_| std::env::var("LANG")).unwrap_or_default();
+    locale_for_env_value(&env_locale)
+}
+
+fn locale_for_env_value(env_locale: &str) -> String {
+    if env_locale.to_lowercase().starts_with("pt") {
+        "pt-BR".to_owned()
+    } else {
+        "en".to_owned()
+    }
+}
+
+// ! eframe always shows the window after first paint regardless of the
+// initial visibility setting; this counts down a few frames before hiding it
+// again so `--start-minimized` actually starts hidden.
+const START_MINIMIZED_HIDE_AFTER_FRAMES: u8 = 3;
+
+fn friendly_action_label(label: &str) -> String {
+    match label {
+        "up" => t!("errors.couldnt_connect"),
+        "down" => t!("errors.couldnt_disconnect"),
+        "logout" => t!("errors.couldnt_log_out"),
+        "switch" => t!("errors.couldnt_switch_accounts"),
+        "remove-account" => t!("errors.couldnt_remove_account"),
+        "exit-node" => t!("errors.couldnt_set_exit_node"),
+        "pref" => t!("errors.couldnt_update_preference"),
+        "operator" => t!("errors.couldnt_grant_permission"),
+        "ping" => t!("errors.ping_failed"),
+        "netcheck" => t!("errors.netcheck_failed"),
+        _ => t!("errors.something_went_wrong"),
+    }
+    .into_owned()
+}
+
+pub enum Action {
+    RefreshStatus,
+    RefreshPrefs,
+    RefreshProfiles,
+    Up,
+    Down,
+    Logout,
+    SwitchProfile(String),
+    RemoveProfile(String),
+    SetExitNode(Option<String>),
+    SetBoolPref(&'static str, bool),
+    Ping(String),
+    Netcheck,
+    GrantOperatorPermission,
+}
+
+pub enum Event {
+    Status(Box<Result<Status, String>>),
+    Prefs(Result<Prefs, String>),
+    Profiles(Result<Vec<SwitchProfile>, String>),
+    ActionDone(&'static str, Result<(), String>),
+    TextOutput(&'static str, Result<String, String>),
+}
+
+fn spawn_worker(action_rx: Receiver<Action>, event_tx: Sender<Event>) {
+    std::thread::spawn(move || {
+        for action in action_rx {
+            let event = match action {
+                Action::RefreshStatus => {
+                    Event::Status(Box::new(tailscale::get_status().map_err(|e| e.to_string())))
+                }
+                Action::RefreshPrefs => {
+                    Event::Prefs(tailscale::get_prefs().map_err(|e| e.to_string()))
+                }
+                Action::RefreshProfiles => {
+                    Event::Profiles(tailscale::list_profiles().map_err(|e| e.to_string()))
+                }
+                Action::Up => Event::ActionDone("up", tailscale::up().map_err(|e| e.to_string())),
+                Action::Down => {
+                    Event::ActionDone("down", tailscale::down().map_err(|e| e.to_string()))
+                }
+                Action::Logout => {
+                    Event::ActionDone("logout", tailscale::logout().map_err(|e| e.to_string()))
+                }
+                Action::SwitchProfile(id) => Event::ActionDone(
+                    "switch",
+                    tailscale::switch_to(&id).map_err(|e| e.to_string()),
+                ),
+                Action::RemoveProfile(id) => Event::ActionDone(
+                    "remove-account",
+                    tailscale::remove_profile(&id).map_err(|e| e.to_string()),
+                ),
+                Action::SetExitNode(node) => Event::ActionDone(
+                    "exit-node",
+                    tailscale::set_exit_node(node.as_deref()).map_err(|e| e.to_string()),
+                ),
+                Action::SetBoolPref(flag, value) => Event::ActionDone(
+                    "pref",
+                    tailscale::set_bool_pref(flag, value).map_err(|e| e.to_string()),
+                ),
+                Action::Ping(host) => {
+                    Event::TextOutput("ping", tailscale::ping(&host).map_err(|e| e.to_string()))
+                }
+                Action::Netcheck => Event::TextOutput(
+                    "netcheck",
+                    tailscale::netcheck().map_err(|e| e.to_string()),
+                ),
+                Action::GrantOperatorPermission => Event::ActionDone(
+                    "operator",
+                    tailscale::grant_operator_permission().map_err(|e| e.to_string()),
+                ),
+            };
+            if event_tx.send(event).is_err() {
+                break;
+            }
+        }
+    });
+}
+
+#[derive(PartialEq, Eq, Clone, Copy)]
+pub enum Tab {
+    Status,
+    Peers,
+    ExitNode,
+    Preferences,
+    Accounts,
+    Tools,
+    Settings,
+}
+
+#[derive(PartialEq, Eq, Clone, Copy)]
+pub enum ToolRun {
+    None,
+    Ping,
+    Netcheck,
+}
+
+pub struct KitsuneApp {
+    action_tx: Sender<Action>,
+    event_rx: Receiver<Event>,
+
+    pub tab: Tab,
+    pub theme: Theme,
+    pub palette: Palette,
+    pub logo_texture: egui::TextureHandle,
+    pub status: Option<Status>,
+    pub status_error: Option<String>,
+    pub prefs: Option<Prefs>,
+    pub profiles: Vec<SwitchProfile>,
+
+    pub busy: bool,
+    pub connecting: bool,
+    pub last_message: Option<(String, bool, Tab)>,
+    last_poll: Instant,
+
+    pub ping_target: String,
+    pub ping_output: String,
+    pub netcheck_output: String,
+    pub tool_run: ToolRun,
+
+    pub confirm_switch: Option<SwitchProfile>,
+    pub confirm_remove: Option<SwitchProfile>,
+
+    pub copied_ip: Option<(String, Instant)>,
+
+    log_rx: Receiver<LogLine>,
+    pub terminal_open: bool,
+    pub terminal_log: VecDeque<LogLine>,
+
+    pub start_on_boot: bool,
+    pub minimize_to_tray_on_close: bool,
+    pub tray_available: bool,
+    tray_handle: Option<ksni::blocking::Handle<tray::AppTray>>,
+    tray_restore_rx: Receiver<()>,
+    tray_command_rx: Receiver<tray::TrayCommand>,
+    tray_synced: Option<(bool, bool)>,
+    force_quit: bool,
+    pending_hide_frames: u8,
+}
+
+const POLL_INTERVAL: Duration = Duration::from_secs(2);
+
+impl KitsuneApp {
+    pub fn new(cc: &eframe::CreationContext<'_>, start_minimized: bool) -> Self {
+        theme::install_fonts(&cc.egui_ctx);
+
+        let locale = cc
+            .storage
+            .and_then(|s| s.get_string(STORAGE_LOCALE_KEY))
+            .unwrap_or_else(detect_locale);
+        rust_i18n::set_locale(&locale);
+
+        let theme = cc
+            .storage
+            .and_then(|s| s.get_string(STORAGE_THEME_KEY))
+            .map(|s| Theme::from_label(&s))
+            .unwrap_or(Theme::Dark);
+        let palette = Palette::of(theme);
+        theme::apply(&cc.egui_ctx, theme, &palette);
+
+        let logo_size = 32u32;
+        let logo_rgba = logo::rgba(logo_size, theme::ACCENT_RGB, logo::Pattern::Signature);
+        let logo_image =
+            egui::ColorImage::from_rgba_unmultiplied([logo_size as usize, logo_size as usize], &logo_rgba);
+        let logo_texture =
+            cc.egui_ctx.load_texture("kitsune-logo", logo_image, egui::TextureOptions::LINEAR);
+
+        let (action_tx, action_rx) = std::sync::mpsc::channel();
+        let (event_tx, event_rx) = std::sync::mpsc::channel();
+        spawn_worker(action_rx, event_tx);
+
+        let (log_tx, log_rx) = std::sync::mpsc::channel();
+        tailscale::set_log_sender(log_tx);
+
+        let (tray_handle, tray_restore_rx, tray_command_rx) = tray::spawn(cc.egui_ctx.clone());
+        let tray_available = tray_handle.is_some();
+        let minimize_to_tray_on_close = tray_available
+            && cc
+                .storage
+                .and_then(|s| s.get_string(STORAGE_MINIMIZE_TO_TRAY_KEY))
+                .is_some_and(|s| s == "true");
+
+        let app = Self {
+            action_tx,
+            event_rx,
+            tab: Tab::Status,
+            theme,
+            palette,
+            logo_texture,
+            status: None,
+            status_error: None,
+            prefs: None,
+            profiles: Vec::new(),
+            busy: false,
+            connecting: false,
+            last_message: None,
+            last_poll: Instant::now() - POLL_INTERVAL,
+            ping_target: String::new(),
+            ping_output: String::new(),
+            netcheck_output: String::new(),
+            tool_run: ToolRun::None,
+            confirm_switch: None,
+            confirm_remove: None,
+            copied_ip: None,
+            log_rx,
+            terminal_open: false,
+            terminal_log: VecDeque::new(),
+            start_on_boot: autostart::is_enabled(),
+            minimize_to_tray_on_close,
+            tray_available,
+            tray_handle,
+            tray_restore_rx,
+            tray_command_rx,
+            tray_synced: None,
+            force_quit: false,
+            pending_hide_frames: if start_minimized { START_MINIMIZED_HIDE_AFTER_FRAMES } else { 0 },
+        };
+        app.send(Action::RefreshStatus);
+        app.send(Action::RefreshPrefs);
+        app.send(Action::RefreshProfiles);
+        app
+    }
+
+    fn send(&self, action: Action) {
+        let _ = self.action_tx.send(action);
+    }
+
+    pub fn dispatch(&mut self, action: Action) {
+        self.busy = true;
+        self.last_message = None;
+        self.send(action);
+    }
+
+    pub fn dispatch_connection(&mut self, action: Action) {
+        self.connecting = true;
+        self.dispatch(action);
+    }
+
+    pub fn dispatch_ping(&mut self, host: String) {
+        self.tool_run = ToolRun::Ping;
+        self.dispatch(Action::Ping(host));
+    }
+
+    pub fn dispatch_netcheck(&mut self) {
+        self.tool_run = ToolRun::Netcheck;
+        self.dispatch(Action::Netcheck);
+    }
+
+    pub fn set_bool_pref(&mut self, flag: &'static str, value: bool) {
+        if let Some(prefs) = &mut self.prefs {
+            match flag {
+                "accept-dns" => prefs.accept_dns = value,
+                "accept-routes" => prefs.accept_routes = value,
+                "shields-up" => prefs.shields_up = value,
+                "ssh" => prefs.run_ssh = value,
+                "webclient" => prefs.run_webclient = value,
+                "exit-node-allow-lan-access" => prefs.exit_node_allow_lan_access = value,
+                _ => {}
+            }
+        }
+        self.dispatch(Action::SetBoolPref(flag, value));
+    }
+
+    pub fn needs_operator_fix(&self) -> bool {
+        match &self.last_message {
+            Some((msg, true, _)) => tailscale::is_operator_permission_error(msg),
+            _ => false,
+        }
+    }
+
+    pub fn set_start_on_boot(&mut self, enabled: bool) {
+        match autostart::set_enabled(enabled) {
+            Ok(()) => self.start_on_boot = enabled,
+            Err(e) => {
+                self.last_message = Some((
+                    t!("errors.couldnt_update_startup_setting", error = e.to_string()).into_owned(),
+                    true,
+                    self.tab,
+                ));
+            }
+        }
+    }
+
+    pub fn set_minimize_to_tray(&mut self, enabled: bool) {
+        self.minimize_to_tray_on_close = enabled;
+    }
+
+    pub fn toggle_theme(&mut self, ctx: &egui::Context) {
+        self.theme = self.theme.toggled();
+        self.palette = Palette::of(self.theme);
+        theme::apply(ctx, self.theme, &self.palette);
+    }
+
+    pub fn refresh_all(&self) {
+        self.send(Action::RefreshStatus);
+        self.send(Action::RefreshPrefs);
+        self.send(Action::RefreshProfiles);
+    }
+
+    fn sync_tray(&mut self) {
+        let connected = self.status.as_ref().is_some_and(|s| s.is_running());
+        let busy = self.connecting;
+        let state = (connected, busy);
+        if self.tray_synced == Some(state) {
+            return;
+        }
+        if let Some(handle) = &self.tray_handle {
+            handle.update(|tray| {
+                tray.connected = connected;
+                tray.busy = busy;
+            });
+        }
+        self.tray_synced = Some(state);
+    }
+
+    pub fn tick(&mut self) {
+        while let Ok(event) = self.event_rx.try_recv() {
+            match event {
+                Event::Status(result) => match *result {
+                    Ok(status) => {
+                        self.status = Some(status);
+                        self.status_error = None;
+                    }
+                    Err(e) => self.status_error = Some(e),
+                },
+                Event::Prefs(result) => {
+                    if let Ok(prefs) = result {
+                        self.prefs = Some(prefs);
+                    }
+                }
+                Event::Profiles(result) => {
+                    if let Ok(profiles) = result {
+                        self.profiles = profiles;
+                    }
+                }
+                Event::ActionDone(label, result) => {
+                    self.busy = false;
+                    if label == "up" || label == "down" {
+                        self.connecting = false;
+                    }
+                    let tab = self.tab;
+                    self.last_message = result
+                        .err()
+                        .map(|e| (format!("{}: {e}", friendly_action_label(label)), true, tab));
+                    self.refresh_all();
+                }
+                Event::TextOutput(label, result) => {
+                    self.busy = false;
+                    self.tool_run = ToolRun::None;
+                    match result {
+                        Ok(text) => match label {
+                            "ping" => self.ping_output = text,
+                            "netcheck" => self.netcheck_output = text,
+                            _ => {}
+                        },
+                        Err(e) => {
+                            self.last_message =
+                                Some((format!("{}: {e}", friendly_action_label(label)), true, self.tab))
+                        }
+                    }
+                }
+            }
+        }
+
+        while let Ok(line) = self.log_rx.try_recv() {
+            self.terminal_log.push_back(line);
+            if self.terminal_log.len() > TERMINAL_LOG_CAP {
+                self.terminal_log.pop_front();
+            }
+        }
+
+        if self.last_poll.elapsed() >= POLL_INTERVAL {
+            self.last_poll = Instant::now();
+            self.send(Action::RefreshStatus);
+        }
+
+        self.sync_tray();
+    }
+}
+
+impl eframe::App for KitsuneApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.tick();
+
+        if self.pending_hide_frames > 0 {
+            self.pending_hide_frames -= 1;
+            if self.pending_hide_frames == 0 {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            }
+        }
+
+        while self.tray_restore_rx.try_recv().is_ok() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
+
+        while let Ok(cmd) = self.tray_command_rx.try_recv() {
+            match cmd {
+                tray::TrayCommand::ToggleConnection => {
+                    if !self.connecting {
+                        let connected = self.status.as_ref().is_some_and(|s| s.is_running());
+                        self.dispatch_connection(if connected { Action::Down } else { Action::Up });
+                    }
+                }
+                tray::TrayCommand::Quit => {
+                    self.force_quit = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
+        }
+
+        if self.minimize_to_tray_on_close && !self.force_quit && ctx.input(|i| i.viewport().close_requested()) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
+
+        ctx.request_repaint_after(Duration::from_millis(300));
+        crate::ui::draw(self, ctx);
+    }
+
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        storage.set_string(STORAGE_THEME_KEY, self.theme.label().to_owned());
+        storage.set_string(STORAGE_MINIMIZE_TO_TRAY_KEY, self.minimize_to_tray_on_close.to_string());
+        storage.set_string(STORAGE_LOCALE_KEY, rust_i18n::locale().to_string());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locale_for_env_value_matches_any_pt_variant() {
+        assert_eq!(locale_for_env_value("pt_BR.UTF-8"), "pt-BR");
+        assert_eq!(locale_for_env_value("pt_PT"), "pt-BR");
+        assert_eq!(locale_for_env_value("PT_BR"), "pt-BR");
+    }
+
+    #[test]
+    fn locale_for_env_value_falls_back_to_english() {
+        assert_eq!(locale_for_env_value("en_US.UTF-8"), "en");
+        assert_eq!(locale_for_env_value("de_DE.UTF-8"), "en");
+        assert_eq!(locale_for_env_value(""), "en");
+    }
+
+    #[test]
+    fn friendly_action_label_has_a_fallback_for_unknown_labels() {
+        assert_eq!(friendly_action_label("not-a-real-action"), friendly_action_label("also-not-real"));
+    }
+}

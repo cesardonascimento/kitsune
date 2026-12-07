@@ -1,0 +1,115 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
+            libxkbcommon-dev libwayland-dev \
+            libgl1-mesa-dev libegl1-mesa-dev \
+            pkg-config dpkg-dev
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Package binary tarball
+        run: |
+          mkdir -p dist
+          tar -czf dist/kitsune-linux-x86_64.tar.gz -C target/release kitsune
+
+      - name: Build RPM package
+        run: |
+          cargo install cargo-generate-rpm
+          cargo generate-rpm
+          cp target/generate-rpm/kitsune-*.rpm dist/
+
+      - name: Build DEB package
+        run: |
+          cargo install cargo-deb
+          cargo deb
+          cp target/debian/kitsune_*.deb dist/
+
+      - name: Build AppImage
+        run: |
+          sudo wget -qO /usr/local/bin/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          sudo chmod +x /usr/local/bin/appimagetool
+          cargo install cargo-appimage
+          APPIMAGE_EXTRACT_AND_RUN=1 cargo appimage
+          cp target/appimage/kitsune.AppImage dist/kitsune-x86_64.AppImage
+
+      - name: Build Flatpak
+        run: |
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub \
+            org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08 \
+            org.freedesktop.Sdk.Extension.rust-stable//26.08
+          flatpak-builder --user --install-deps-from=flathub --force-clean \
+            --repo=flatpak-repo flatpak-build packaging/flatpak/com.nerdydoodles.Kitsune.yml
+          flatpak build-bundle flatpak-repo dist/kitsune.flatpak \
+            com.nerdydoodles.Kitsune --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true
+          body: |
+            A light, beautiful GUI client for the Tailscale CLI, built with ❤️.
+
+            Kitsune wraps the `tailscale` CLI you already have installed -- every
+            action shells out to the real binary, so it stays in sync with
+            whatever version of Tailscale you run and never reimplements the
+            protocol itself.
+
+            ## Features
+
+            - **Status** -- connection state, current tailnet, device IPs with
+              one-click copy, active exit node, health warnings, log out, admin
+              console link.
+            - **Peers** -- every machine on your tailnet with live
+              online/offline status, IP, OS, and one-click ping.
+            - **Exit node** -- route all traffic through any peer that offers
+              to be one, or go direct, with an "allow LAN access" toggle.
+            - **Preferences** -- accept DNS / subnet routes, Shields Up, SSH
+              server, web client, operator user.
+            - **Accounts** -- switch or log into any previously signed-in
+              account/tailnet on this device.
+            - **Tools** -- manual ping and `tailscale netcheck`, with output
+              shown inline.
+            - **Settings** -- start at login, minimize to tray, language
+              switcher (English / Português), sponsor link.
+            - System tray integration, dark/light theme, custom window chrome,
+              and a Terminal panel showing every `tailscale` command the app
+              runs.
+            - Internationalized: English and Portuguese (pt-BR), switchable at
+              runtime.
+
+            ## Install
+
+            See the [README](https://github.com/nerdydoodles/kitsune#installation)
+            for distro-specific install steps, or grab the right file below:
+
+            - **Fedora / RPM-based:** `kitsune-*.rpm`
+            - **Debian / Ubuntu:** `kitsune_*.deb`
+            - **Any other distro:** `kitsune-x86_64.AppImage`
+            - **Flatpak:** `kitsune.flatpak`
+
+            Requires the `tailscale` CLI installed and `tailscaled` running.

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Kitsune
+Comment=GUI nativa para o Tailscale CLI
+Exec=kitsune
+Icon=kitsune
+Terminal=false
+Categories=Network;
+StartupNotify=true

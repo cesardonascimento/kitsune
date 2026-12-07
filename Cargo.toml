@@ -1,0 +1,81 @@
+[package]
+name = "kitsune"
+version = "1.0.0"
+edition = "2021"
+description = "A light, beautiful GUI client for the Tailscale CLI, built with ❤️."
+license = "GPL-3.0-or-later"
+authors = ["Cesar do Nascimento <doodler@nerdydoodles.com>"]
+homepage = "https://github.com/nerdydoodles/kitsune"
+
+[[bin]]
+name = "kitsune"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.29", default-features = false, features = ["default_fonts", "glow", "wayland", "x11", "persistence"] }
+egui = "0.29"
+# ! Do not bump past 0.7 without also bumping egui/eframe -- later releases
+# require egui 0.36+, source-incompatible with the 0.29 here.
+egui-phosphor = { version = "0.7", features = ["regular"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+open = "5"
+ksni = { version = "0.3.8", features = ["blocking"] }
+resvg = "0.50"
+rust-i18n = "4"
+winit = { version = "0.30.13", default-features = false, features = ["x11"] }
+
+[profile.release]
+opt-level = 2
+strip = true
+
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/kitsune", dest = "/usr/bin/kitsune", mode = "755" },
+    { source = "packaging/kitsune.desktop", dest = "/usr/share/applications/kitsune.desktop", mode = "644" },
+    { source = "assets/logo.svg", dest = "/usr/share/icons/hicolor/scalable/apps/kitsune.svg", mode = "644" },
+    { source = "assets/kitsune-symbolic.svg", dest = "/usr/share/icons/hicolor/symbolic/apps/kitsune-symbolic.svg", mode = "644" },
+    { source = "LICENSE", dest = "/usr/share/licenses/kitsune/LICENSE", mode = "644" },
+]
+
+[package.metadata.appimage]
+icon = "assets/logo-256.png"
+desktop_entry = "packaging/kitsune.desktop"
+auto_link = true
+auto_link_exclude_list = [
+    "libwayland*",
+    "libxkbcommon*",
+    "libX11*",
+    "libxcb*",
+    "libXau*",
+    "libXdmcp*",
+    "libEGL*",
+    "libGL*",
+    "libgbm*",
+    "libdrm*",
+]
+assets = ["packaging/appimage/usr"]
+
+[package.metadata.deb]
+section = "net"
+extended-description = """\
+A light, beautiful GUI client for the Tailscale CLI, built with care.
+
+Kitsune exists to make using Tailscale simple: until an official graphical \
+client ships, this app gives you a clean, native window around the \
+tailscale binary already installed on your machine. Everything you can do \
+from the command line -- connecting, switching accounts, setting an exit \
+node, adjusting preferences, and more -- you can do here, simply and \
+beautifully. It wraps the real CLI directly, so it stays in sync with \
+whatever version of Tailscale you have and never reimplements the \
+protocol itself.
+
+Requires tailscale and tailscaled; see https://tailscale.com/download."""
+assets = [
+    ["target/release/kitsune", "usr/bin/", "755"],
+    ["packaging/kitsune.desktop", "usr/share/applications/", "644"],
+    ["assets/logo.svg", "usr/share/icons/hicolor/scalable/apps/kitsune.svg", "644"],
+    ["assets/kitsune-symbolic.svg", "usr/share/icons/hicolor/symbolic/apps/kitsune-symbolic.svg", "644"],
+    ["LICENSE", "usr/share/doc/kitsune/LICENSE", "644"],
+]

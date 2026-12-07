@@ -1,0 +1,134 @@
+_version: 1
+
+nav:
+  status: "Status"
+  peers: "Peers"
+  exit_node: "Exit node"
+  preferences: "Preferências"
+  accounts: "Contas"
+  tools: "Ferramentas"
+  settings: "Configurações"
+
+subtitle:
+  status: "Estado da conexão e identidade desse dispositivo"
+  peers: "Cada máquina na sua tailnet"
+  exit_node: "Envia TODO o tráfego de internet desse dispositivo (não só o tráfego da tailnet) através de outra máquina da sua tailnet, como uma VPN pessoal"
+  preferences: "Configurações que controlam como esse dispositivo se comporta na rede"
+  accounts: "Troque entre as contas em que você está conectado nesse dispositivo"
+  tools: "Pingue peers e verifique a conectividade de rede"
+  settings: "Como o próprio app se comporta nesse dispositivo"
+
+common:
+  loading_status: "Carregando status..."
+
+sidebar:
+  theme_toggle_hover: "Alternar entre tema claro e escuro"
+
+chrome:
+  terminal: "Terminal"
+  no_commands: "Nenhum comando executado ainda."
+
+status:
+  state: "Estado"
+  state_connected: "Conectado"
+  state_disconnected: "Desconectado"
+  state_starting: "Iniciando"
+  state_needs_login: "Precisa fazer login"
+  state_needs_approval: "Aguardando aprovação"
+  tailnet: "Tailnet"
+  ips: "IPs"
+  exit_node: "Exit node"
+  waiting_auth_url: "Aguardando um link de autenticação..."
+  finish_login: "Finalize o login:"
+  open_in_browser: "Abrir no navegador"
+  log_out: "Sair da conta"
+  admin_console: "Console de administração"
+  health_warnings: "Avisos de saúde"
+
+peers:
+  empty: "Nenhum peer nessa tailnet ainda."
+  ping: "Ping"
+  exit_node_tag: "exit node"
+
+exit_node:
+  none_title: "Nenhum"
+  none_subtitle: "Conexão direta, sem exit node"
+  allow_lan_title: "Permitir acesso à rede local"
+  allow_lan_subtitle: "Mantém o acesso direto à sua rede local enquanto usa um exit node"
+  no_candidates: "Nenhum peer está se anunciando como exit node."
+  no_candidates_help: "Em outro dispositivo dessa tailnet, rode `tailscale set --advertise-exit-node` e, se a sua tailnet exigir, aprove no console de administração."
+
+preferences:
+  loading: "Carregando preferências..."
+  accept_dns_title: "Aceitar configuração de DNS"
+  accept_dns_subtitle: "Usar as configurações de DNS do console de administração"
+  accept_routes_title: "Aceitar rotas de sub-rede"
+  accept_routes_subtitle: "Aceitar rotas anunciadas por outros nós"
+  accept_routes_help: "Permite que esse dispositivo use rotas de rede compartilhadas por outros dispositivos da sua tailnet — por exemplo, alcançar a rede local de um escritório através de um roteador — em vez de só conversar diretamente com outros dispositivos da tailnet."
+  shields_up_title: "Shields up"
+  shields_up_subtitle: "Bloquear todas as conexões recebidas"
+  shields_up_help: "Quando ativado, outros dispositivos não conseguem iniciar uma conexão com esse — você ainda consegue alcançá-los, só não o contrário. Útil em redes em que você não confia totalmente."
+  ssh_title: "Servidor SSH"
+  ssh_subtitle: "Permitir acesso SSH conforme a política da tailnet"
+  webclient_title: "Web client"
+  webclient_subtitle: "Expor a interface web na porta 5252"
+  operator_user: "Operator user: %{user}"
+
+accounts:
+  empty: "Nenhum perfil encontrado."
+  active: "Ativa"
+  switch: "Trocar"
+  log_in: "Entrar"
+  remove: "Remover"
+
+tools:
+  ping_title: "Ping"
+  ping_hint: "hostname ou IP"
+  run: "Executar"
+  netcheck_title: "Verificação de rede"
+  run_netcheck: "Rodar netcheck"
+
+settings:
+  start_at_login_title: "Iniciar no login"
+  start_at_login_subtitle: "Inicia automaticamente quando você faz login, minimizado na bandeja"
+  minimize_to_tray_title: "Botão de fechar minimiza para a bandeja"
+  minimize_to_tray_subtitle: "Mantém o app rodando em segundo plano em vez de fechar"
+  minimize_to_tray_help: "A bandeja do sistema não está disponível nesse ambiente de desktop, então isso não pode ser ativado."
+  about: "Sobre"
+  sponsor: "Patrocinar esse projeto"
+  language: "Idioma"
+  language_subtitle: "Troca o idioma da interface do app"
+
+modal:
+  cancel: "Cancelar"
+  switch_title: "Trocar de conta?"
+  switch_verb: "Trocar"
+  login_title: "Fazer login?"
+  login_verb: "Entrar"
+  switch_body: "Isso reconecta usando %{account} na %{tailnet}."
+  remove_title: "Remover conta?"
+  remove_verb: "Remover"
+  remove_body: "Isso remove %{account} na %{tailnet} desse dispositivo. Você pode adicioná-la de volta depois fazendo login de novo."
+
+banner:
+  fix_permission: "Corrigir permissão"
+
+tray:
+  open: "Abrir Kitsune"
+  connect: "Conectar"
+  disconnect: "Desconectar"
+  quit: "Sair"
+
+errors:
+  couldnt_connect: "Não foi possível conectar"
+  couldnt_disconnect: "Não foi possível desconectar"
+  couldnt_log_out: "Não foi possível sair da conta"
+  couldnt_switch_accounts: "Não foi possível trocar de conta"
+  couldnt_remove_account: "Não foi possível remover a conta"
+  couldnt_set_exit_node: "Não foi possível definir o exit node"
+  couldnt_update_preference: "Não foi possível atualizar a preferência"
+  couldnt_grant_permission: "Não foi possível conceder a permissão"
+  ping_failed: "O ping falhou"
+  netcheck_failed: "A verificação de rede falhou"
+  something_went_wrong: "Algo deu errado"
+  couldnt_update_startup_setting: "Não foi possível atualizar a configuração de inicialização: %{error}"

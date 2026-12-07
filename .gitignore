@@ -1,0 +1,8 @@
+/target
+/dist
+/libs
+/flatpak-build
+/flatpak-repo
+/.flatpak-builder
+*.flatpak
+*.AppImage

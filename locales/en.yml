@@ -1,0 +1,134 @@
+_version: 1
+
+nav:
+  status: "Status"
+  peers: "Peers"
+  exit_node: "Exit node"
+  preferences: "Preferences"
+  accounts: "Accounts"
+  tools: "Tools"
+  settings: "Settings"
+
+subtitle:
+  status: "Connection state and identity for this device"
+  peers: "Every machine on your tailnet"
+  exit_node: "Send ALL of this device's internet traffic (not just tailnet traffic) out through another machine on your tailnet, like a personal VPN exit"
+  preferences: "Settings that control how this device behaves on the network"
+  accounts: "Switch between the accounts you're signed in to on this device"
+  tools: "Ping peers and check network connectivity"
+  settings: "How this app itself behaves on this device"
+
+common:
+  loading_status: "Loading status..."
+
+sidebar:
+  theme_toggle_hover: "Toggle light/dark theme"
+
+chrome:
+  terminal: "Terminal"
+  no_commands: "No commands run yet."
+
+status:
+  state: "State"
+  state_connected: "Connected"
+  state_disconnected: "Disconnected"
+  state_starting: "Starting up"
+  state_needs_login: "Needs login"
+  state_needs_approval: "Waiting for approval"
+  tailnet: "Tailnet"
+  ips: "IPs"
+  exit_node: "Exit node"
+  waiting_auth_url: "Waiting for an authentication URL..."
+  finish_login: "Finish logging in:"
+  open_in_browser: "Open in browser"
+  log_out: "Log out"
+  admin_console: "Admin console"
+  health_warnings: "Health warnings"
+
+peers:
+  empty: "No peers on this tailnet yet."
+  ping: "Ping"
+  exit_node_tag: "exit node"
+
+exit_node:
+  none_title: "None"
+  none_subtitle: "Direct connection, no exit node"
+  allow_lan_title: "Allow LAN access"
+  allow_lan_subtitle: "Keep direct access to your local network while using an exit node"
+  no_candidates: "No peers are advertising as exit nodes."
+  no_candidates_help: "On another device in this tailnet, run `tailscale set --advertise-exit-node`, then approve it in the admin console if your tailnet requires that."
+
+preferences:
+  loading: "Loading preferences..."
+  accept_dns_title: "Accept DNS configuration"
+  accept_dns_subtitle: "Use DNS settings from the admin console"
+  accept_routes_title: "Accept subnet routes"
+  accept_routes_subtitle: "Accept routes advertised by other nodes"
+  accept_routes_help: "Lets this device use network routes shared by other devices on your tailnet — for example, reaching an office's local network through a router device — instead of only talking to other tailnet devices directly."
+  shields_up_title: "Shields up"
+  shields_up_subtitle: "Block all incoming connections"
+  shields_up_help: "When on, other devices can't start a connection to this one — you can still reach them, just not the other way around. Useful on networks you don't fully trust."
+  ssh_title: "SSH server"
+  ssh_subtitle: "Allow SSH access per tailnet policy"
+  webclient_title: "Web client"
+  webclient_subtitle: "Expose web interface on port 5252"
+  operator_user: "Operator user: %{user}"
+
+accounts:
+  empty: "No profiles found."
+  active: "Active"
+  switch: "Switch"
+  log_in: "Log in"
+  remove: "Remove"
+
+tools:
+  ping_title: "Ping"
+  ping_hint: "hostname or IP"
+  run: "Run"
+  netcheck_title: "Network check"
+  run_netcheck: "Run netcheck"
+
+settings:
+  start_at_login_title: "Start at login"
+  start_at_login_subtitle: "Launch automatically when you log in, minimized to the tray"
+  minimize_to_tray_title: "Close button minimizes to tray"
+  minimize_to_tray_subtitle: "Keep running in the background instead of quitting"
+  minimize_to_tray_help: "The system tray isn't available on this desktop environment, so this can't be turned on."
+  about: "About"
+  sponsor: "Sponsor this project"
+  language: "Language"
+  language_subtitle: "Switch the app's interface language"
+
+modal:
+  cancel: "Cancel"
+  switch_title: "Switch account?"
+  switch_verb: "Switch"
+  login_title: "Log in?"
+  login_verb: "Log in"
+  switch_body: "This reconnects using %{account} on %{tailnet}."
+  remove_title: "Remove account?"
+  remove_verb: "Remove"
+  remove_body: "This removes %{account} on %{tailnet} from this device. You can add it back later by logging in again."
+
+banner:
+  fix_permission: "Fix permission"
+
+tray:
+  open: "Open Kitsune"
+  connect: "Connect"
+  disconnect: "Disconnect"
+  quit: "Quit"
+
+errors:
+  couldnt_connect: "Couldn't connect"
+  couldnt_disconnect: "Couldn't disconnect"
+  couldnt_log_out: "Couldn't log out"
+  couldnt_switch_accounts: "Couldn't switch accounts"
+  couldnt_remove_account: "Couldn't remove account"
+  couldnt_set_exit_node: "Couldn't set exit node"
+  couldnt_update_preference: "Couldn't update preference"
+  couldnt_grant_permission: "Couldn't grant permission"
+  ping_failed: "Ping failed"
+  netcheck_failed: "Network check failed"
+  something_went_wrong: "Something went wrong"
+  couldnt_update_startup_setting: "Couldn't update startup setting: %{error}"

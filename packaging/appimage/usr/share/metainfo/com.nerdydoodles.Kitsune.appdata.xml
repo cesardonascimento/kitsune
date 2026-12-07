@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.nerdydoodles.Kitsune</id>
+  <name>Kitsune</name>
+  <summary>A light, beautiful GUI client for the Tailscale CLI</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>
+      Kitsune wraps the tailscale CLI you already have installed -- every
+      action shells out to the real binary, so it stays in sync with
+      whatever version of Tailscale you run and never reimplements the
+      protocol itself.
+    </p>
+  </description>
+  <launchable type="desktop-id">cargo-appimage.desktop</launchable>
+  <url type="homepage">https://github.com/nerdydoodles/kitsune</url>
+  <url type="bugtracker">https://github.com/nerdydoodles/kitsune/issues</url>
+  <developer id="com.nerdydoodles">
+    <name>NerdyDoodles</name>
+  </developer>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-12-07" />
+  </releases>
+</component>
