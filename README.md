@@ -11,6 +11,14 @@
   <a href="https://github.com/nerdydoodles/kitsune/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/nerdydoodles/kitsune"></a>
 </p>
 
+<p align="center">
+  <a href="https://www.producthunt.com/products/kitsune-2" target="_blank">
+    <img src="https://ph-files.imgix.net/de7d3ee3-f985-444a-b22b-6c367b143b13.svg?auto=compress,format&codec=mozjpeg&cs=strip&fit=crop&h=80&w=80" alt="Kitsune on Product Hunt" width="80" height="80">
+  </a>
+  <br>
+  <a href="https://www.producthunt.com/products/kitsune-2" target="_blank"><strong>Check it out on Product Hunt →</strong></a>
+</p>
+
 <p align="center">🇧🇷 <a href="README.pt-BR.md">Português</a></p>
 
 ## About
