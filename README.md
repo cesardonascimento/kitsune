@@ -12,11 +12,9 @@
 </p>
 
 <p align="center">
-  <a href="https://www.producthunt.com/products/kitsune-2" target="_blank">
-    <img src="https://ph-files.imgix.net/de7d3ee3-f985-444a-b22b-6c367b143b13.svg?auto=compress,format&codec=mozjpeg&cs=strip&fit=crop&h=80&w=80" alt="Kitsune on Product Hunt" width="80" height="80">
+  <a href="https://www.producthunt.com/products/kitsune-2?utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-kitsune-2" target="_blank" rel="noopener noreferrer">
+    <img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1348594&theme=dark" alt="Kitsune - A light, beautiful Linux GUI client for the Tailscale CLI | Product Hunt" width="250" height="54">
   </a>
-  <br>
-  <a href="https://www.producthunt.com/products/kitsune-2" target="_blank"><strong>Check it out on Product Hunt →</strong></a>
 </p>
 
 <p align="center">🇧🇷 <a href="README.pt-BR.md">Português</a></p>
