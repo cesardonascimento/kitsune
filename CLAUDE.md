@@ -366,6 +366,24 @@ narrative version, for orientation before you go looking.
   Wayland, X11/xcb, EGL/GL, gbm, and drm. Every other desktop-GUI AppImage
   hits this same class of bug; the fix is always the same
   exclude-the-display-stack approach, nothing egui/eframe-specific.
+- **AppImage's "AppStream upstream metadata is missing" annotation can't
+  be fully silenced, and that's expected.** `cargo-appimage` always writes
+  the AppDir's desktop file as the literal filename `cargo-appimage.desktop`
+  (hardcoded in its own source, regardless of the app's real name), and
+  `appimagetool`'s own *presence* check for metainfo looks for a file named
+  to match that exact desktop-file basename
+  (`usr/share/metainfo/cargo-appimage.appdata.xml`) — but `appstreamcli`'s
+  actual *validation* of that file separately requires the component `<id>`
+  to be reverse-DNS *and* the filename to match the `<id>` (not the literal
+  "cargo-appimage" the first check wants). Those two requirements are
+  mutually exclusive: `packaging/appimage/usr/share/metainfo/` is named
+  `com.nerdydoodles.Kitsune.appdata.xml` to satisfy the validator (which
+  actually blocks the build if it fails), at the cost of
+  `appimagetool`'s naive presence check still printing its "metadata is
+  missing" annotation even though the file is there and valid. Don't try to
+  rename it back to satisfy that annotation -- it reintroduces the
+  `cid-desktopapp-is-not-rdns` validation failure, which actually breaks
+  the build.
 - **Flatpak's sandbox doesn't fit "just shell out to the host's `tailscale`"
   for free.** See "Flatpak" under Release & packaging for how each piece
   (subprocess calls, the tray, autostart, opening URLs) was adapted.
