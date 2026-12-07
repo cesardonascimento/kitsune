@@ -9,17 +9,18 @@
 <p align="center">
   <a href="LICENSE"><img alt="Licença: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue.svg"></a>
   <a href="https://github.com/nerdydoodles/kitsune/releases/latest"><img alt="Última release" src="https://img.shields.io/github/v/release/nerdydoodles/kitsune"></a>
-</p>
-
-<p align="center">
-  <a href="https://www.producthunt.com/products/kitsune-2?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-kitsune-2" target="_blank" rel="noopener noreferrer">
-    <img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1348594&theme=light" alt="Kitsune - A light, beautiful Linux GUI client for the Tailscale CLI | Product Hunt" width="250" height="54">
-  </a>
+  <a href="https://github.com/sponsors/cesardonascimento"><img alt="Sponsor" src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors&logoColor=white"></a>
 </p>
 
 <p align="center">🇺🇸 <a href="README.md">English</a></p>
 
 ## Sobre
+
+<p align="center">
+  <a href="https://www.producthunt.com/products/kitsune-2?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-kitsune-2" target="_blank" rel="noopener noreferrer">
+    <img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1348594&theme=dark" alt="Kitsune - A light, beautiful Linux GUI client for the Tailscale CLI | Product Hunt" width="250" height="54">
+  </a>
+</p>
 
 O nome Kitsune vem da raposa do folclore japonês — quanto mais velha e
 poderosa ela fica, mais caudas ganha.
