@@ -158,11 +158,20 @@ happening under the hood.
 - An **About** card with the installed Kitsune and Tailscale versions
 - A **Sponsor this project** button
 
+## Known issues
+
+- The system tray icon and menu (including the exit node switcher) have
+  only been tested on GNOME, with the AppIndicator/KStatusNotifierItem
+  extension installed. Behavior on other desktop environments and window
+  managers hasn't been verified yet.
+- On the Flatpak build, "minimize to tray" doesn't work: it falls back to
+  Wayland, which doesn't support hiding/showing the window the way the
+  other packages do over X11. The tray icon and menu themselves still work.
+
 ## Next releases
 
 - In-app update checks
 - Localization for more languages
 - Native packages for more distros
-- Fix "minimize to tray" on the Flatpak build (it falls back to Wayland
-  there, which doesn't support hiding/showing the window the way the
-  other packages do over X11)
+- Keyboard shortcuts for common actions (connect/disconnect, switching tabs,
+  switching exit node)

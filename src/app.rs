@@ -186,7 +186,7 @@ pub struct KitsuneApp {
     tray_handle: Option<ksni::blocking::Handle<tray::AppTray>>,
     tray_restore_rx: Receiver<()>,
     tray_command_rx: Receiver<tray::TrayCommand>,
-    tray_synced: Option<(bool, bool)>,
+    tray_synced: Option<(bool, bool, Option<String>, Vec<String>)>,
     force_quit: bool,
     pending_hide_frames: u8,
 }
@@ -353,14 +353,24 @@ impl KitsuneApp {
     fn sync_tray(&mut self) {
         let connected = self.status.as_ref().is_some_and(|s| s.is_running());
         let busy = self.connecting;
-        let state = (connected, busy);
-        if self.tray_synced == Some(state) {
+        let exit_node =
+            self.status.as_ref().and_then(|s| s.active_exit_node()).map(|p| p.display_name().to_owned());
+        let exit_node_candidates = self
+            .status
+            .as_ref()
+            .map(|s| s.exit_node_candidates().iter().map(|p| p.display_name().to_owned()).collect())
+            .unwrap_or_default();
+        let state = (connected, busy, exit_node, exit_node_candidates);
+        if self.tray_synced == Some(state.clone()) {
             return;
         }
         if let Some(handle) = &self.tray_handle {
+            let (connected, busy, exit_node, exit_node_candidates) = state.clone();
             handle.update(|tray| {
                 tray.connected = connected;
                 tray.busy = busy;
+                tray.exit_node = exit_node;
+                tray.exit_node_candidates = exit_node_candidates;
             });
         }
         self.tray_synced = Some(state);
@@ -453,6 +463,11 @@ impl eframe::App for KitsuneApp {
                     if !self.connecting {
                         let connected = self.status.as_ref().is_some_and(|s| s.is_running());
                         self.dispatch_connection(if connected { Action::Down } else { Action::Up });
+                    }
+                }
+                tray::TrayCommand::SetExitNode(name) => {
+                    if !self.busy {
+                        self.dispatch(Action::SetExitNode(Some(name)));
                     }
                 }
                 tray::TrayCommand::Quit => {
