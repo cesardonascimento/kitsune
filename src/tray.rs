@@ -1,6 +1,6 @@
 use std::sync::mpsc::{Receiver, Sender};
 
-use ksni::menu::{MenuItem, StandardItem};
+use ksni::menu::{CheckmarkItem, MenuItem, StandardItem, SubMenu};
 use ksni::blocking::TrayMethods;
 use rust_i18n::t;
 
@@ -8,6 +8,7 @@ use crate::widgets::logo;
 
 pub enum TrayCommand {
     ToggleConnection,
+    SetExitNode(String),
     Quit,
 }
 
@@ -18,6 +19,7 @@ pub struct AppTray {
     pub connected: bool,
     pub busy: bool,
     pub exit_node: Option<String>,
+    pub exit_node_candidates: Vec<String>,
 }
 
 impl ksni::Tray for AppTray {
@@ -65,7 +67,34 @@ impl ksni::Tray for AppTray {
             }
             .into(),
         ];
-        if let Some(name) = self.connected.then_some(self.exit_node.as_deref()).flatten() {
+        if self.connected && self.exit_node_candidates.len() >= 2 {
+            items.push(
+                SubMenu {
+                    label: t!("tray.exit_nodes").into_owned(),
+                    submenu: self
+                        .exit_node_candidates
+                        .iter()
+                        .map(|name| {
+                            let checked = self.exit_node.as_deref() == Some(name.as_str());
+                            let name_for_click = name.clone();
+                            MenuItem::Checkmark(CheckmarkItem {
+                                label: name.clone(),
+                                checked,
+                                activate: Box::new(move |tray: &mut AppTray| {
+                                    let _ = tray
+                                        .command_tx
+                                        .send(TrayCommand::SetExitNode(name_for_click.clone()));
+                                    tray.ctx.request_repaint();
+                                }),
+                                ..Default::default()
+                            })
+                        })
+                        .collect(),
+                    ..Default::default()
+                }
+                .into(),
+            );
+        } else if let Some(name) = self.connected.then_some(self.exit_node.as_deref()).flatten() {
             items.push(
                 StandardItem {
                     label: format!("{}: {name}", t!("status.exit_node")),
@@ -115,7 +144,15 @@ pub fn spawn(
 ) -> (Option<ksni::blocking::Handle<AppTray>>, Receiver<()>, Receiver<TrayCommand>) {
     let (restore_tx, restore_rx) = std::sync::mpsc::channel();
     let (command_tx, command_rx) = std::sync::mpsc::channel();
-    let tray = AppTray { restore_tx, command_tx, ctx, connected: false, busy: false, exit_node: None };
+    let tray = AppTray {
+        restore_tx,
+        command_tx,
+        ctx,
+        connected: false,
+        busy: false,
+        exit_node: None,
+        exit_node_candidates: Vec::new(),
+    };
     // ! Flatpak's sandbox won't let the tray own its usual well-known D-Bus
     // name -- this still registers the tray, just via the connection's own
     // unique name instead, which the StatusNotifierItem spec also allows.

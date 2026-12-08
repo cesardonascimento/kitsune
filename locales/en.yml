@@ -117,6 +117,7 @@ tray:
   open: "Open Kitsune"
   connect: "Connect"
   disconnect: "Disconnect"
+  exit_nodes: "Exit nodes"
   quit: "Quit"
 
 errors:
