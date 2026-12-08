@@ -17,6 +17,7 @@ pub struct AppTray {
     ctx: egui::Context,
     pub connected: bool,
     pub busy: bool,
+    pub exit_node: Option<String>,
 }
 
 impl ksni::Tray for AppTray {
@@ -41,9 +42,19 @@ impl ksni::Tray for AppTray {
         self.ctx.request_repaint();
     }
 
+    fn tool_tip(&self) -> ksni::ToolTip {
+        let title = "Kitsune".to_owned();
+        let description = match (&self.connected, &self.exit_node) {
+            (true, Some(name)) => format!("{}: {name}", t!("status.exit_node")),
+            (true, None) => t!("status.state_connected").into_owned(),
+            (false, _) => t!("status.state_disconnected").into_owned(),
+        };
+        ksni::ToolTip { title, description, ..Default::default() }
+    }
+
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let connection_label = if self.connected { t!("tray.disconnect") } else { t!("tray.connect") };
-        vec![
+        let mut items = vec![
             StandardItem {
                 label: t!("tray.open").into_owned(),
                 activate: Box::new(|tray: &mut AppTray| {
@@ -53,6 +64,18 @@ impl ksni::Tray for AppTray {
                 ..Default::default()
             }
             .into(),
+        ];
+        if let Some(name) = self.connected.then_some(self.exit_node.as_deref()).flatten() {
+            items.push(
+                StandardItem {
+                    label: format!("{}: {name}", t!("status.exit_node")),
+                    enabled: false,
+                    ..Default::default()
+                }
+                .into(),
+            );
+        }
+        items.extend([
             StandardItem {
                 label: connection_label.into_owned(),
                 enabled: !self.busy,
@@ -73,7 +96,8 @@ impl ksni::Tray for AppTray {
                 ..Default::default()
             }
             .into(),
-        ]
+        ]);
+        items
     }
 }
 
@@ -91,7 +115,7 @@ pub fn spawn(
 ) -> (Option<ksni::blocking::Handle<AppTray>>, Receiver<()>, Receiver<TrayCommand>) {
     let (restore_tx, restore_rx) = std::sync::mpsc::channel();
     let (command_tx, command_rx) = std::sync::mpsc::channel();
-    let tray = AppTray { restore_tx, command_tx, ctx, connected: false, busy: false };
+    let tray = AppTray { restore_tx, command_tx, ctx, connected: false, busy: false, exit_node: None };
     // ! Flatpak's sandbox won't let the tray own its usual well-known D-Bus
     // name -- this still registers the tray, just via the connection's own
     // unique name instead, which the StatusNotifierItem spec also allows.

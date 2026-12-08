@@ -186,7 +186,7 @@ pub struct KitsuneApp {
     tray_handle: Option<ksni::blocking::Handle<tray::AppTray>>,
     tray_restore_rx: Receiver<()>,
     tray_command_rx: Receiver<tray::TrayCommand>,
-    tray_synced: Option<(bool, bool)>,
+    tray_synced: Option<(bool, bool, Option<String>)>,
     force_quit: bool,
     pending_hide_frames: u8,
 }
@@ -353,14 +353,18 @@ impl KitsuneApp {
     fn sync_tray(&mut self) {
         let connected = self.status.as_ref().is_some_and(|s| s.is_running());
         let busy = self.connecting;
-        let state = (connected, busy);
-        if self.tray_synced == Some(state) {
+        let exit_node =
+            self.status.as_ref().and_then(|s| s.active_exit_node()).map(|p| p.display_name().to_owned());
+        let state = (connected, busy, exit_node);
+        if self.tray_synced == Some(state.clone()) {
             return;
         }
         if let Some(handle) = &self.tray_handle {
+            let (connected, busy, exit_node) = state.clone();
             handle.update(|tray| {
                 tray.connected = connected;
                 tray.busy = busy;
+                tray.exit_node = exit_node;
             });
         }
         self.tray_synced = Some(state);
