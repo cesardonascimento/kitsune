@@ -464,40 +464,6 @@ not direct commits to `main`. (Everything before v1.0.0 was squashed into one
 release commit, so the direct-to-`main` history before that point doesn't
 reflect this policy — it predates it.)
 
-### Demoing a change in the PR description
-
-When a change is visually demonstrable, its PR description includes an
-animated GIF of the feature in use, captured against **test data, not a real
-tailnet** — never record a demo against a real account/tailnet's actual
-peers, IPs, or exit nodes.
-
-- **Test data**: `tailscale.rs` shells out to whatever `tailscale` resolves
-  to on `$PATH` — it has no idea whether that's the real binary. Build a
-  throwaway script named `tailscale` that answers the specific subcommands
-  the app calls (`version`, `status --json`, `debug prefs`, `switch --list
-  --json`, and no-op successes for `up`/`down`/`set`/... as needed) with
-  fabricated JSON, put it in a scratch directory, and launch the release
-  binary with that directory prepended to `$PATH`. No app code changes, no
-  feature flag, nothing shipped — the binary never knows it wasn't real.
-- **Capture**: ImageMagick's `import` (screenshot a window/region) and
-  `convert` (assemble frames into a GIF) are the tools on hand; `xdotool` is
-  available for scripting clicks/hovers inside the app's own window.
-- **Hosting**: the GIF is never committed to the repo — that would bloat
-  `main`'s history with binary blobs forever. Upload it with `gh gist
-  create` (a GitHub object separate from this repo, public or secret) and
-  embed the resulting raw URL as a markdown image in the PR body.
-- **Skip it, and say so in the PR description**, when the change genuinely
-  isn't visually demonstrable (e.g. a parsing fix with no UI difference) —
-  same spirit as "Verifying a change" below not claiming a screenshot covers
-  something it didn't.
-- *! The system tray icon/menu isn't part of Kitsune's own window — it's
-  rendered by the desktop shell (GNOME Shell's AppIndicator extension, here)
-  on its own compositing/input stack, so `xdotool` driving real X11 input
-  may or may not be able to click it depending on the desktop. Don't assume
-  it works; verify it actually lands a click before relying on it, and fall
-  back to pausing and asking for a clean desktop + a manual interaction
-  (screenshotting each step as it happens) if it doesn't.
-
 ---
 
 ## Verifying a change
